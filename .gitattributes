@@ -1,0 +1,26 @@
+# How git handles line endings and file types in this repo.
+#
+# Text files that are new to the repo are stored with LF and checked out with
+# the line endings of each computer (CRLF on Windows, LF on Linux and macOS).
+# Files that were already committed with CRLF are left exactly as they are.
+# To convert those as well, run this once and commit the result:
+#     git add --renormalize .
+* text=auto
+
+# Always LF, on every computer. GitHub Actions and shell tools need it.
+*.yml   text eol=lf
+*.yaml  text eol=lf
+*.sh    text eol=lf
+
+# Never converted, and not shown as text in a diff.
+*.png   binary
+*.PNG   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.ico   binary
+*.pdf   binary
+*.zip   binary
+*.npy   binary
+*.npz   binary
+*.pkl   binary
