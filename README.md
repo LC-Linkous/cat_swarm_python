@@ -1,5 +1,7 @@
 # sand_cat_python
 
+[![tests](https://github.com/LC-Linkous/cat_swarm_python/actions/workflows/tests.yml/badge.svg?branch=sand_cat_python)](https://github.com/LC-Linkous/cat_swarm_python/actions/workflows/tests.yml) [![python](https://img.shields.io/badge/python-3.12%2B-blue)](https://www.python.org/)
+
 Basic sand cat swarm optimizer written in Python following [2], and the MATLAB code provided via [mathworks sand cat swarm optimization](https://www.mathworks.com/matlabcentral/fileexchange/110185-sand-cat-swarm-optimization), [3].  The class structure is modified from the [adaptive timestep PSO optimizer](https://github.com/jonathan46000/pso_python) by [jonathan46000](https://github.com/jonathan46000) to keep a consistent format between optimizers in AntennaCAT.
 
 Now featuring AntennaCAT hooks for GUI integration and user input handling.
@@ -27,6 +29,7 @@ Now featuring AntennaCAT hooks for GUI integration and user input handling.
     * [Basic Swarm Example](#basic-swarm-example)
     * [Detailed Messages](#detailed-messages)
     * [Realtime Graph](#realtime-graph)
+* [Testing](#testing)
 * [References](#references)
 * [Related Publications and Repositories](#related-publications-and-repositories)
 * [Licensing](#licensing)  
@@ -278,7 +281,13 @@ Users must create their own constraint function for their problems, if there are
 ### Boundary Types
 This optimizer has 4 different types of bounds, Random (Particles that leave the area respawn), Reflection (Particles that hit the bounds reflect), Absorb (Particles that hit the bounds lose velocity in that direction), Invisible (Out of bound particles are no longer evaluated).
 
-Some updates have not incorporated appropriate handling for all boundary conditions. This bug is known and is being worked on. The most consistent boundary type at the moment is Random.  If constraints are violated, but bounds are not, currently random bound rules are used to deal with this problem. 
+This optimizer has no velocity, so the boundary types behave as follows:
+* Random (1): a cat that leaves the search space respawns at a random location inside it. This is the recommended boundary type.
+* Reflection (2): the inputs that crossed a bound are folded back into the search space by the amount they overshot. The other inputs of that cat are given new random values, which keeps the search from collapsing onto a few values when there are 5 or more inputs.
+* Absorb (3): the inputs that crossed a bound stop at the bound. The other inputs of that cat are given new random values, for the same reason.
+* Invisible (4): **not recommended for this optimizer.** A cat that leaves the search space is no longer evaluated and does not return. The sand cat movement takes large steps early in the search, so in testing every cat left within a few moves (a median of about 3 evaluations per cat, and never more than 40, across 1, 2 and 5 inputs, 8 to 200 cats, and narrow and wide bounds). The run then ends early with a warning, and the result is little better than the random starting points.
+
+If constraints are violated, but bounds are not, random bound rules are used: the cat respawns at a random location that meets the constraints. 
 
 ### Multi-Objective Optimization
 The no preference method of multi-objective optimization, but a Pareto Front is not calculated. Instead, the best choice (smallest norm of output vectors) is listed as the output.
@@ -483,6 +492,20 @@ main_test_graph.py provides an example using a parent class, and the self.suppre
 but the error from the target is relatively small.
 
 NOTE: if you close the graph as the code is running, the code will continue to run, but the graph will not re-open.
+
+## Testing
+
+The `tests` folder has checks of the optimizer state machine. They do not measure how well the optimizer searches. They check the rules that every run has to follow: the run ends, `iter` counts the objective function calls, the reported best was really evaluated, nothing outside the bounds or the constraints is evaluated, failed evaluations are counted and never scored, and pausing or export/import does not change a run.
+
+To run them from the top folder of the repo:
+
+```python
+pip install numpy pandas pytest pytest-timeout
+pytest
+```
+
+The same checks run on GitHub for every push and pull request to this branch (`.github/workflows/tests.yml`), with the versions in `requirements.txt` and with the newest numpy and pandas.
+
 
 ## References
 
