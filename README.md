@@ -1,5 +1,7 @@
 # cat_swarm_python
 
+[![tests](https://github.com/LC-Linkous/cat_swarm_python/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/LC-Linkous/cat_swarm_python/actions/workflows/tests.yml) [![python](https://img.shields.io/badge/python-3.12%2B-blue)](https://www.python.org/)
+
 Basic cat swarm optimizer written in Python.  Modified from the [adaptive timestep PSO optimizer](https://github.com/jonathan46000/pso_python) by [jonathan46000](https://github.com/jonathan46000) to keep a consistent format between optimizers in AntennaCAT.
 
 
@@ -23,6 +25,7 @@ Now featuring AntennaCAT hooks for GUI integration and user input handling.
     * [Basic Swarm Example](#basic-swarm-example)
     * [Detailed Messages](#detailed-messages)
     * [Realtime Graph](#realtime-graph)
+* [Testing](#testing)
 * [References](#references)
 * [Related Publications and Repositories](#related-publications-and-repositories)
 * [Licensing](#licensing)  
@@ -170,7 +173,7 @@ This is an example for if you've had a difficult time with the requirements.txt 
 
 This optimizer uses a state machine structure to control the movement of the particles, call to the objective function, and the evaluation of current positions. The state machine implementation preserves the initial algorithm while making it possible to integrate other programs, classes, or functions as the objective function.
 
-A controller with a `while loop` to check the completion status of the optimizer drives the process. Completion status is determined by at least 1) a set MAX number of iterations, and 2) the convergence to a given target using the L2 norm.  Iterations are counted by calls to the objective function. 
+A controller with a `while loop` to check the completion status of the optimizer drives the process. Completion status is determined by at least 1) a set MAX number of iterations, and 2) the convergence to a given target using the L2 norm.  Iterations are counted by calls to the objective function. This includes the calls for the seeking mode candidates, so one pass through the swarm uses about (SMP + 1) iterations per seeking cat. Set MAXIT with this in mind. 
 
 Within this `while loop` are three function calls to control the optimizer class:
 * **complete**: the `complete function` checks the status of the optimizer and if it has met the convergence or stop conditions.
@@ -239,7 +242,13 @@ Users must create their own constraint function for their problems, if there are
 ### Boundary Types
 This optimizer has 4 different types of bounds, Random (Particles that leave the area respawn), Reflection (Particles that hit the bounds reflect), Absorb (Particles that hit the bounds lose velocity in that direction), Invisible (Out of bound particles are no longer evaluated).
 
-Some updates have not incorporated appropriate handling for all boundary conditions. This bug is known and is being worked on. The most consistent boundary type at the moment is Random.  If constraints are violated, but bounds are not, currently random bound rules are used to deal with this problem. 
+The boundary types behave as follows:
+* Random (1): a cat that leaves the search space respawns at a random location inside it.
+* Reflection (2): each input that crossed a bound is folded back into the search space by the amount it overshot, and the velocity of that input is reversed.
+* Absorb (3): each input that crossed a bound stops at the bound, and the velocity of that input is set to zero.
+* Invisible (4): a cat that leaves the search space is no longer evaluated and does not return. If every cat has left, the run ends early with a warning.
+
+If constraints are violated, but bounds are not, random bound rules are used: the cat respawns at a random location that meets the constraints. With the Invisible boundary, a cat that violates the constraints is treated as out of bounds. The candidate locations of a cat in seeking mode are kept inside the bounds and the constraints before they are evaluated.
 
 ### Multi-Objective Optimization
 The no preference method of multi-objective optimization, but a Pareto Front is not calculated. Instead, the best choice (smallest norm of output vectors) is listed as the output.
@@ -441,6 +450,20 @@ When using a THRESHOLD, the `Flist` value corresponding to the target is set to 
 but the error from the target is relatively small.
 
 NOTE: if you close the graph as the code is running, the code will continue to run, but the graph will not re-open.
+
+## Testing
+
+The `tests` folder has checks of the optimizer state machine. They do not measure how well the optimizer searches. They check the rules that every run has to follow: the run ends, `iter` counts the objective function calls, the reported best was really evaluated, nothing outside the bounds or the constraints is evaluated, failed evaluations are counted and never scored, and pausing or export/import does not change a run.
+
+To run them from the top folder of the repo:
+
+```python
+pip install numpy pandas pytest pytest-timeout
+pytest
+```
+
+The same checks run on GitHub for every push and pull request to this branch (`.github/workflows/tests.yml`), with the versions in `requirements.txt` and with the newest numpy and pandas.
+
 
 ## References
 
